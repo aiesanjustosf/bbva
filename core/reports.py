@@ -67,7 +67,7 @@ def pdf_summary(statement, df, alerts=None) -> bytes:
     return mem.getvalue()
 
 
-def xlsx_report(statement, df, bank_match=None, ledger_match=None, extra_alerts=None) -> bytes:
+def xlsx_report(statement, df, extra_alerts=None) -> bytes:
     result=BytesIO()
     totals=breakdown(df)
     balance=balance_control(statement,df)
@@ -119,8 +119,6 @@ def xlsx_report(statement, df, bank_match=None, ledger_match=None, extra_alerts=
         tab('Pagos de créditos',cash,{3:44},['Débito','Crédito','Saldo'],['Fecha'])
         tab('Créditos recibidos',incoming,{3:44},['Débito','Crédito','Saldo'],['Fecha'])
         tab('Gastos exentos',df[df['Categoría'].isin(['Gastos exentos','Impuesto de Sellos'])],{3:44},['Débito','Crédito','Saldo'],['Fecha'])
-        if bank_match is not None:tab('Conciliación banco',bank_match,{3:44,8:26},['Débito','Crédito','Saldo'],['Fecha'])
-        if ledger_match is not None:tab('Conciliación mayor',ledger_match,{2:45},['Débito','Crédito'],['Fecha'])
         warnings=statement.warnings+(extra_alerts or [])
         alerts=pd.DataFrame({'Alertas y observaciones':warnings or ['Sin observaciones automáticas.']})
         tab('Alertas',alerts,{0:98})

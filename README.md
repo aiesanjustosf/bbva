@@ -9,9 +9,9 @@ App en **Streamlit**, preparada para subirse a GitHub y desplegarse en Streamlit
 - Clasificación revisable en pantalla: netos gravados **21%**, netos gravados **10,5%**, IVA, percepciones, SIRCREB, Ley 25.413, sellos, gastos exentos y otros impuestos.
 - **Resumen operativo** en PDF, con subtotales brutos informativos (no duplicar).
 - Control de conciliación de saldo inicial, débitos, créditos y saldo final por cada cuenta.
-- Conciliación **opcional** contra mayor contable **Excel o CSV** (debe/haber configurable), con cotejo uno a uno y tolerancia en días.
+- **La conciliación es exclusivamente bancaria:** saldo inicial + créditos - débitos = saldo final del extracto, por cada cuenta; sin mayor contable.
 - Listado separado de **pagos de préstamos** y de acreditaciones recibidas.
-- Excel con hojas: Movimientos; Resumen Operativo (con fórmulas); Gastos detalle; Control de saldos; Pagos de créditos; Créditos recibidos; Gastos exentos; Conciliación banco; Conciliación mayor; Alertas; Datos del extracto. Las hojas de conciliación del mayor aparecen cuando está cargado.
+- Excel con hojas: Movimientos; Resumen Operativo (con fórmulas); Gastos detalle; Control de saldos; Pagos de créditos; Créditos recibidos; Gastos exentos; Alertas; Datos del extracto.
 - Caso de cuentas sin movimientos: los cargos informativos de la carátula **no** se contabilizan.
 
 ## Instalación en GitHub + Streamlit Cloud
@@ -32,9 +32,15 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-## Conciliación del mayor contable
+## Conciliación bancaria de saldos (sin mayor)
 
-Usar un XLSX o CSV con columnas equivalentes a Fecha, Debe y Haber, y opcionalmente Detalle. Seleccionarlas en la pantalla. Por defecto en el mayor de la cuenta Banco: **Debe equivale a ingreso al banco (Crédito)** y **Haber equivale a egreso (Débito)**. Si el archivo ya expresa las columnas como en el extracto, activar *invertir Debe/Haber*. El cotejo considera fecha, importe exacto y sentido; cada importe se empareja como máximo una vez. No admite compensaciones de varios a uno.
+Para cada cuenta encontrada en el PDF, se verifica:
+
+**Saldo inicial + total créditos - total débitos = saldo final calculado**
+
+Luego se compara el saldo final calculado con el **saldo final que informa el PDF**. La tabla muestra importe inicial, débitos, créditos, saldo calculado, saldo PDF, diferencia y estado. Si falta un saldo o la diferencia excede la tolerancia de $0,02, se marca «Revisar». También contempla cuentas sin movimientos (0 débitos y 0 créditos).
+
+**No se solicita ni procesa el mayor contable.**
 
 ## Criterios y controles
 
@@ -44,7 +50,6 @@ Usar un XLSX o CSV con columnas equivalentes a Fecha, Debe y Haber, y opcionalme
 - Las retenciones Ley 25.413 se toman como débitos menos reintegros acreditados.
 - La clasificación automática **no sustituye revisión profesional**: impuesto a sellos, exentos o cargos especiales deben verificarse; el resumen puede advertir IVA no computable.
 - La herramienta no autentica usuarios ni conserva expedientes en una base de datos. Si se publica en Streamlit Cloud, se debe **restringir su acceso** antes de procesar información bancaria sensible. El código no incorpora ni publica los extractos de prueba.
-- Cuando se modifiquen importes en el mayor, actualizar el archivo y volver a cargarlo.
 
 ## Casos de prueba de desarrollo (documentos originales no incluidos)
 

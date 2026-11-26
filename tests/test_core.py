@@ -6,7 +6,7 @@ from decimal import Decimal
 import pandas as pd
 from reportlab.pdfgen import canvas
 from core.bbva import parse_bbva,classify,breakdown
-from core.reconciliation import normalize_ledger,reconcile,balance_control
+from core.reconciliation import balance_control
 from core.reports import xlsx_report,pdf_summary
 
 
@@ -43,18 +43,12 @@ class TestBBVA(unittest.TestCase):
         self.assertTrue(xlsx_report(stmt,stmt.movements).startswith(b'PK'))
         self.assertTrue(pdf_summary(stmt,stmt.movements).startswith(b'%PDF'))
 
-    def test_reconcile_no_double_matching(self):
-        bank=pd.DataFrame({'ID':[1,2], 'Fecha':[date(2026,10,1)]*2,
-            'Débito':[100,100],'Crédito':[0,0]})
-        ledger=pd.DataFrame({'ID mayor':[1], 'Fecha':[date(2026,10,1)],'Débito':[100],'Crédito':[0]})
-        b,l=reconcile(bank,ledger)
-        self.assertEqual((b['Estado']=='Conciliado').sum(),1)
-        self.assertEqual((b['Estado']=='Pendiente en mayor').sum(),1)
-
-    def test_ledger_senses(self):
-        raw=pd.DataFrame({'Fecha':['01/10/2026'],'Debe':['5.000,00'],'Haber':['700,00']})
-        v=normalize_ledger(raw,'Fecha','Debe','Haber')
-        self.assertEqual(float(v.at[0,'Crédito']),5000)
-        self.assertEqual(float(v.at[0,'Débito']),700)
+    def test_bank_only_balance_mismatch(self):
+        stmt=parse_bbva(fake_bbva(),'synthetic.pdf')
+        mov=stmt.movements.copy()
+        mov.loc[0,'Débito']=11.00
+        res=balance_control(stmt,mov)
+        self.assertEqual(res.iloc[0]['Estado'],'Revisar')
+        self.assertAlmostEqual(float(res.iloc[0]['Diferencia']),-1.00,places=2)
 
 if __name__=='__main__':unittest.main()
