@@ -7,7 +7,7 @@ import pandas as pd
 from reportlab.pdfgen import canvas
 from core.bbva import parse_bbva,classify,breakdown
 from core.reconciliation import balance_control
-from core.reports import xlsx_report,pdf_summary
+from core.reports import xlsx_report,pdf_summary,grid_ar
 
 
 def fake_bbva():
@@ -42,6 +42,14 @@ class TestBBVA(unittest.TestCase):
         self.assertEqual(balance_control(stmt,stmt.movements).iloc[0]['Estado'],'OK')
         self.assertTrue(xlsx_report(stmt,stmt.movements).startswith(b'PK'))
         self.assertTrue(pdf_summary(stmt,stmt.movements).startswith(b'%PDF'))
+
+    def test_argentine_grid_format_without_changing_original_amounts(self):
+        source=pd.DataFrame({'Débito':[1234567.89,0.0], 'Crédito':[-1000.5,0.0], 'Categoría':['a','b']})
+        shown=grid_ar(source)
+        self.assertEqual(shown.loc[0,'Débito'],'1.234.567,89')
+        self.assertEqual(shown.loc[0,'Crédito'],'-1.000,50')
+        self.assertEqual(source.loc[0,'Débito'],1234567.89)
+        self.assertEqual(shown.loc[0,'Categoría'],'a')
 
     def test_bank_only_balance_mismatch(self):
         stmt=parse_bbva(fake_bbva(),'synthetic.pdf')

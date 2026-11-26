@@ -5,12 +5,15 @@ App en **Streamlit**, preparada para subirse a GitHub y desplegarse en Streamlit
 ## Funcionalidades
 
 - Lectura de resúmenes PDF BBVA de diferentes empresas, cuentas y períodos.
+- Carga del PDF centrada en la pantalla principal, sin barra lateral.
+- Grillas de importes con formato argentino `1.000,00` (punto de miles y coma decimal); los valores internos siguen siendo numéricos.
 - Tabla de todos los movimientos: fecha, cuenta, concepto, origen, débitos, créditos, saldo, clasificación y página del PDF.
 - Clasificación revisable en pantalla: netos gravados **21%**, netos gravados **10,5%**, IVA, percepciones, SIRCREB, Ley 25.413, sellos, gastos exentos y otros impuestos.
 - **Resumen operativo** en PDF, con subtotales brutos informativos (no duplicar).
 - Control de conciliación de saldo inicial, débitos, créditos y saldo final por cada cuenta.
 - **La conciliación es exclusivamente bancaria:** saldo inicial + créditos - débitos = saldo final del extracto, por cada cuenta; sin mayor contable.
 - Listado separado de **pagos de préstamos** y de acreditaciones recibidas.
+- Excel con formatos numéricos y separador de miles; Excel respeta los separadores regionales configurados en el equipo.
 - Excel con hojas: Movimientos; Resumen Operativo (con fórmulas); Gastos detalle; Control de saldos; Pagos de créditos; Créditos recibidos; Gastos exentos; Alertas; Datos del extracto.
 - Caso de cuentas sin movimientos: los cargos informativos de la carátula **no** se contabilizan.
 
@@ -21,7 +24,7 @@ App en **Streamlit**, preparada para subirse a GitHub y desplegarse en Streamlit
 3. Elegí `app.py` como **Main file path** y la rama predeterminada del repositorio.
 4. El `requirements.txt` instala las dependencias; `runtime.txt` solicita Python 3.12.
 5. Desplegá la app y cargá tus propios PDF en el navegador.
-6. Si ya tenés el logo y favicon **oficiales** de AIE, reemplazá `assets/logo_aie.png` y `assets/favicon_aie.png` por los originales.
+6. El logo y favicon incluidos se tomaron de la captura de la interfaz AIE aportada como ejemplo. Para máxima nitidez, se pueden sustituir por los archivos oficiales en alta resolución (`assets/logo_aie.png` y `assets/favicon_aie.png`).
 
 Para ejecución local:
 

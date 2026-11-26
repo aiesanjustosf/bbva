@@ -18,6 +18,21 @@ def ar(value):
     except (ValueError,TypeError):return '—'
 
 
+# Columnas monetarias visibles en las tablas Streamlit.
+# No convierte los datos fuente: los cálculos y los archivos Excel reciben float.
+MONEY_GRID_COLUMNS={
+    'Débito','Crédito','Saldo','Importe','Saldo inicial','Débitos','Créditos',
+    'Saldo calculado','Saldo final PDF','Diferencia',
+}
+
+def grid_ar(df: pd.DataFrame) -> pd.DataFrame:
+    out=df.copy()
+    for col in out.columns:
+        if col in MONEY_GRID_COLUMNS:
+            out[col]=out[col].map(lambda x: ar(x) if pd.notna(x) else '—')
+    return out
+
+
 def credit_payments(df):
     if df.empty:return df.copy()
     return df.loc[df['Categoría'].eq('Pago de préstamo') & (df['Débito']>0)].copy()
