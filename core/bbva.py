@@ -43,12 +43,17 @@ def money(s) -> Decimal:
     except InvalidOperation: return ZERO
 
 
+def is_stamp_tax(desc: str) -> bool:
+    x = norm(desc)
+    return bool(re.search(r'\b(?:IMPUESTO|IMP)\.?\s*(?:DE\s+)?SELLOS?\b|\bSELLADOS?\b', x))
+
+
 def classify(desc: str, debit: Decimal=ZERO, credit: Decimal=ZERO) -> str:
     x = norm(desc)
     if 'PERCEPCION' in x and 'IVA' in x or ('RG 2408' in x and 'IVA' in x): return 'Percepción IVA'
     if 'SIRCREB' in x: return 'SIRCREB'
     if 'IMP.LEY 25413' in x or 'LEY NRO 25.413' in x or 'LEY 25.413' in x or 'LEY 25413' in x: return 'Ley 25.413'
-    if 'IMPUESTO DE SELLOS' in x or 'IMP. SELLOS' in x: return 'Impuesto de Sellos'
+    if is_stamp_tax(desc): return 'Gastos exentos'
     if 'PERCEPCION' in x and ('INGRESOS BRUTOS' in x or 'IIBB' in x): return 'Percepción IIBB'
     if 'IVA R.I.' in x or 'IVA REDUC' in x or 'IVA 10,5' in x or 'IVA 10.5' in x: return 'IVA 10,5%'
     if 'IVA TASA GENERAL' in x or 'IVA 21' in x: return 'IVA 21%'
@@ -192,7 +197,7 @@ def parse_bbva(content: bytes, filename: str='') -> ParsedStatement:
             mm=int(row['day_month'][3:5]);mov_months.append(mm)
             parsed_rows.append({**row,'account':account,'page':pno})
     month=None
-    # Prefer the final month printed in account statement; if multiple months, ignore carryover 30/09.
+    # Mes de cierre del extracto; se admite el sellado debitado del mes inmediato anterior.
     final=re.findall(r'SALDO\s+AL\s+\d{1,2}\s+DE\s+('+'|'.join(MONTHS)+r')',norm(full))
     if final:month=Counter(MONTHS[x] for x in final).most_common(1)[0][0]
     if not month and mov_months:month=Counter(mov_months).most_common(1)[0][0]
@@ -206,32 +211,47 @@ def parse_bbva(content: bytes, filename: str='') -> ParsedStatement:
     if not year:
         raise ValueError('No se pudo determinar el año de este extracto BBVA.')
     relevant=[]
+    included_by_account={acc: [] for acc in all_candidates}
+    previous_month=12 if month==1 else month-1
+    prior_stamp_count=0
     for row in parsed_rows:
         dm=row['day_month']
         day,mo=int(dm[:2]),int(dm[3:])
-        if mo!=month:continue
-        try:dt=date(year,mo,day)
+        prior_stamp=(mo==previous_month and is_stamp_tax(row['description'])
+                     and bool(row['debit'] or row['credit']))
+        if mo!=month and not prior_stamp:continue
+        movement_year=year-1 if month==1 and prior_stamp else year
+        try:dt=date(movement_year,mo,day)
         except ValueError:continue
+        observation=''
+        if prior_stamp:
+            prior_stamp_count+=1
+            observation='Sellado del mes anterior incluido en el extracto. Verificar que no se haya contabilizado previamente.'
+        included_by_account[row['account']].append(row)
         relevant.append({'ID':len(relevant)+1,'Fecha':dt,'Cuenta':row['account'],
                          'Descripción':row['description'],'Origen':row['origin'],
                          'Débito':float(row['debit']),'Crédito':float(row['credit']),
                          'Saldo':float(row['balance']),'Categoría':classify(row['description'],row['debit'],row['credit']),
-                         'Observaciones':'','Página PDF':row['page']})
+                         'Observaciones':observation,'Página PDF':row['page']})
     for acc,obj in all_candidates.items():
         ar=[r for r in parsed_rows if r['account']==acc]
-        mmr=[r for r in ar if int(r['day_month'][3:])==month]
-        if obj.original_opening is not None:
-            obj.opening=obj.original_opening
-            if mmr:
-                previous=[r for r in ar if int(r['day_month'][3:])!=month and r['page']<=mmr[0]['page']]
-                if previous: obj.opening=previous[-1]['balance']
-        if obj.opening is None and mmr:
-            obj.opening=mmr[0]['balance']+mmr[0]['debit']-mmr[0]['credit']
-        if obj.closing is None and mmr:
-            obj.closing=mmr[-1]['balance']
+        included=included_by_account[acc]
+        obj.opening=obj.original_opening
+        if included:
+            # El saldo inicial debe preceder al primer movimiento efectivamente incluido.
+            first=included[0]
+            first_index=next(i for i,r in enumerate(ar) if r is first)
+            if first_index>0:
+                obj.opening=ar[first_index-1]['balance']
+            if obj.opening is None:
+                obj.opening=first['balance']+first['debit']-first['credit']
+            if obj.closing is None:
+                obj.closing=included[-1]['balance']
     cols=['ID','Fecha','Cuenta','Descripción','Origen','Débito','Crédito','Saldo','Categoría','Observaciones','Página PDF']
     df=pd.DataFrame(relevant,columns=cols)
     warnings=[]
+    if prior_stamp_count:
+        warnings.append(f'Se incluyeron {prior_stamp_count} movimiento(s) de sellado del mes anterior como gastos exentos. Verificá que no estén registrados previamente.')
     if not len(df): warnings.append('Las cuentas del período no registran movimientos. No se considerarán cargos de la carátula como gastos.')
     for acc,obj in all_candidates.items():
         if obj.opening is None or obj.closing is None:
