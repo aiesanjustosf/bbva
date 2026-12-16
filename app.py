@@ -161,14 +161,14 @@ with tabs[4]:
         c1.download_button('Descargar Excel completo',excel,file_name=f'AIE_{stem}_movimientos_conciliacion.xlsx',mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',use_container_width=True,type='primary')
     except Exception as exc:st.error(f'Error al preparar Excel: {exc}')
     try:
-        pdf=pdf_summary(statement,editable)
+        pdf=pdf_summary(statement,editable,alerts=statement.warnings)
         c2.download_button('Descargar resumen operativo PDF',pdf,file_name=f'AIE_{stem}_resumen_operativo.pdf',mime='application/pdf',use_container_width=True)
     except Exception as exc:st.error(f'Error al preparar PDF: {exc}')
     st.caption('El Excel incluye movimientos, resumen con fórmulas, gastos, conciliación de saldos, pagos de préstamos, acreditaciones y exentos. No requiere mayor contable.')
 
 with tabs[5]:
     st.markdown('#### Criterios contables y limitaciones')
-    st.write('**Período:** el motor usa el mes de cierre informado en el resumen y excluye automáticamente las líneas de meses anteriores (como 30/09).')
+    st.write('**Período:** el motor usa el mes de cierre informado en el resumen. Incluye también los movimientos de sellado del mes inmediato anterior como gastos exentos, conservando su fecha original. Revisar que no estén registrados previamente.')
     st.write('**Movimientos sin cargos:** una carátula con intereses, límites o tarifas informativas no se considera movimiento efectivo.')
     st.write('**Reglas modificables:** la categoría puede cambiarse en la tabla; el movimiento bancario original no se altera.')
     st.write('**Créditos:** los débitos por cuotas y préstamos se listan aparte, pero no se mezclan en gastos bancarios sin desglose contable.')
